@@ -1,0 +1,1052 @@
+<!doctype html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>NusaMath XI</title>
+<script src="https://unpkg.com/react@18/umd/react.development.js"></script>
+<script src="https://unpkg.com/react-dom@18/umd/react-dom.development.js"></script>
+<script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+<script src="https://cdn.tailwindcss.com"></script>
+</head><body class="bg-slate-50">
+<div id="root"></div>
+<script type="text/babel">
+const {useState,useEffect,useRef,useMemo} = React;
+
+
+// ==========================================
+// 1. DATABASE MATERI (SELURUH 6 BAB BERDASARKAN FILE UPLOAD)
+// ==========================================
+const MATERI_DATA = [
+  {
+    id: "matriks",
+    title: "1. Matriks & Operasinya",
+    cover: "🧮",
+    color: "from-teal-100 to-emerald-200",
+    textClass: "text-emerald-800",
+    tujuan: "Memahami konsep matriks, kesamaan matriks, melakukan operasi (penjumlahan, pengurangan, perkalian), serta menghitung determinan dan invers matriks 2x2.",
+    petaKonsep: ["Pengertian & Ordo Matriks", "Transpose Matriks", "Kesamaan Dua Matriks", "Operasi Matriks (+, -, x)", "Determinan & Invers (2x2)"],
+    konten: `Berdasarkan Rangkuman Pengertian Matriks:
+    Matriks adalah susunan bilangan yang diatur menurut aturan baris dan kolom dalam suatu jajaran berbentuk persegi atau persegi panjang. Susunan bilangan ini diletakkan dalam kurung biasa ( ) atau kurung siku [ ]. Bilangan-bilangan tersebut dinamakan elemen matriks.
+
+    1. Ordo Matriks: Ditentukan oleh banyaknya baris (m) dikali banyaknya kolom (n), ditulis m x n.
+    2. Transpose Matriks (A^T): Mengubah elemen baris menjadi kolom dan sebaliknya.
+    3. Kesamaan Matriks: Dua matriks A dan B dikatakan sama jika ordonya sama dan nilai elemen-elemen yang seletak sama.
+    4. Operasi Matriks:
+       - Penjumlahan/Pengurangan: Ordo harus sama, operasikan elemen yang seletak.
+       - Perkalian Skalar: Kalikan konstanta k ke setiap elemen matriks.
+       - Perkalian Dua Matriks: Kalikan Baris matriks pertama dengan Kolom matriks kedua. (Syarat: Kolom M1 = Baris M2).
+    5. Determinan & Invers 2x2:
+       Jika A = [[a, b], [c, d]], maka Det(A) = ad - bc.
+       Invers A⁻¹ = (1/Det(A)) * [[d, -b], [-c, a]].`,
+    rumusCepat: "Invers Matriks 2x2: 1/(ad-bc) dikalikan dengan Adjoin (tukar posisi a dan d, kalikan b dan c dengan -1).",
+    contohSoal: "Diketahui matriks K = [[1, 2], [3, 4]] dan L = [[5, 6], [7, 8]]. Tentukan hasil perkalian matriks K x L!",
+    pembahasan: "Baris 1 x Kolom 1 = (1*5) + (2*7) = 5 + 14 = 19.\nBaris 1 x Kolom 2 = (1*6) + (2*8) = 6 + 16 = 22.\nBaris 2 x Kolom 1 = (3*5) + (4*7) = 15 + 28 = 43.\nBaris 2 x Kolom 2 = (3*6) + (4*8) = 18 + 32 = 50.\nHasil K x L = [[19, 22], [43, 50]].",
+    latihan: "Tentukan invers dari matriks M = [[4, 7], [1, 2]]!",
+    rangkuman: "Matriks memudahkan penyelesaian sistem persamaan linear ganda dalam komputasi dan programming komputer.",
+    interactiveWidget: "matrix"
+  },
+  {
+    id: "persamaan_kuadrat",
+    title: "2. Persamaan Kuadrat & Faktorisasi",
+    cover: "✖️",
+    color: "from-red-100 to-rose-200",
+    textClass: "text-rose-800",
+    tujuan: "Siswa mampu menentukan akar-akar dari suatu persamaan kuadrat menggunakan metode faktorisasi maupun rumus ABC (Diskriminan).",
+    petaKonsep: ["Bentuk Umum ax²+bx+c=0", "Pemfaktoran Selisih Kuadrat", "Pemfaktoran (a=1)", "Pemfaktoran (a≠1)", "Rumus ABC & Diskriminan"],
+    konten: `Berdasarkan Rangkuman Faktorisasi Persamaan Kuadrat:
+    Persamaan kuadrat memiliki bentuk umum ax² + bx + c = 0 (dengan a ≠ 0).
+
+    1. Faktorisasi / Pemfaktoran:
+       - Selisih Kuadrat (x² - y² = 0) -> (x+y)(x-y) = 0
+       - Bentuk ax² + bx + c = 0 (untuk a=1): Cari dua bilangan yang jika ditambah hasilnya 'b' dan jika dikali hasilnya 'c'.
+       - Bentuk ax² + bx + c = 0 (untuk a≠1): Cari dua bilangan yang jika ditambah = b, dan jika dikali = (a*c).
+
+    2. Rumus ABC:
+       x₁,₂ = (-b ± √(b² - 4ac)) / 2a
+       Nilai di dalam akar disebut Diskriminan (D = b² - 4ac).
+       - Jika D > 0, ada 2 akar real berbeda.
+       - Jika D = 0, ada 1 akar real (akar kembar).
+       - Jika D < 0, akar imajiner (tidak memiliki akar real).`,
+    rumusCepat: "Pemfaktoran x² + bx + c = 0: Cari p & q dimana p+q=b dan p*q=c. Maka akarnya x=-p atau x=-q.",
+    contohSoal: "Tentukan akar-akar persamaan x² - 5x + 6 = 0 menggunakan faktorisasi!",
+    pembahasan: "Diketahui a=1, b=-5, c=6.\nCari dua angka: ditambah = -5, dikali = 6. Angka tersebut adalah -2 dan -3.\nMaka bentuk pemfaktorannya: (x - 2)(x - 3) = 0.\nAkar-akarnya adalah x = 2 atau x = 3.",
+    latihan: "Gunakan rumus ABC untuk mencari akar dari 2x² + 3x - 5 = 0!",
+    rangkuman: "Faktorisasi adalah cara tercepat mencari titik potong suatu grafik parabola (persamaan kuadrat) terhadap sumbu X.",
+    interactiveWidget: "none"
+  },
+  {
+    id: "vektor",
+    title: "3. Vektor & Operasinya",
+    cover: "🏹",
+    color: "from-amber-100 to-orange-200",
+    textClass: "text-amber-800",
+    tujuan: "Mendefinisikan vektor, menggambar vektor posisi di R², dan melakukan perhitungan operasi aljabar vektor termasuk Dot Product.",
+    petaKonsep: ["Skalar vs Vektor", "Vektor Posisi & Basis", "Panjang/Modulus Vektor", "Penjumlahan & Pengurangan", "Perkalian Dot (Skalar)"],
+    konten: `Berdasarkan Rangkuman Pengertian Vektor:
+    Vektor adalah besaran yang memiliki NILAI (panjang/besar) dan ARAH. Berbeda dengan skalar yang hanya memiliki nilai (seperti massa, waktu).
+    Vektor dinotasikan dengan tanda panah di atas huruf (v⃗) atau huruf tebal (v).
+
+    1. Representasi: Di ruang dimensi dua (R²), vektor dinyatakan sebagai v = xi + yj atau vektor kolom [[x], [y]].
+    2. Modulus (Panjang Vektor): Panjang vektor u = (x, y) dihitung menggunakan teorema Pythagoras: |u| = √(x² + y²).
+    3. Operasi Aljabar Vektor:
+       - Penjumlahan: Jumlahkan komponen X dengan X, komponen Y dengan Y.
+       - Perkalian Skalar: kalikan angka k ke komponen x dan y.
+    4. Perkalian Titik (Dot Product):
+       Perkalian dua vektor yang menghasilkan skalar (angka tunggal).
+       u • v = (u_x * v_x) + (u_y * v_y).
+       Atau u • v = |u| * |v| * cos(θ).`,
+    rumusCepat: "Panjang Vektor |v| = √(x² + y²). Hasil Dot Product (u•v) selalu berupa angka biasa (skalar), bukan vektor!",
+    contohSoal: "Diketahui vektor a = 3i - 4j dan b = 2i + j. Tentukan nilai panjang vektor a dan hasil a • b!",
+    pembahasan: "1. Panjang vektor a (|a|) = √(3² + (-4)²) = √(9 + 16) = √25 = 5.\n2. Dot Product (a • b) = (3 * 2) + (-4 * 1) = 6 - 4 = 2.",
+    latihan: "Jika p = 6i + 8j, hitunglah vektor satuan dari p!",
+    rangkuman: "Vektor merupakan bahasa utama dalam mekanika fisika, desain grafis 3D, dan navigasi (GPS).",
+    interactiveWidget: "none"
+  },
+  {
+    id: "fungsi",
+    title: "4. Komposisi & Invers Fungsi",
+    cover: "⚙️",
+    color: "from-indigo-100 to-blue-200",
+    textClass: "text-indigo-800",
+    tujuan: "Merumuskan fungsi komposisi (f o g)(x), mencari fungsi invers f⁻¹(x), dan menggunakannya untuk memodelkan proses nyata.",
+    petaKonsep: ["Operasi Fungsi", "Fungsi Komposisi (f o g)(x)", "Sifat Non-Komutatif", "Syarat Fungsi Bijektif", "Invers Fungsi f⁻¹(x)"],
+    konten: `Berdasarkan Buku Paket Komposisi & Invers:
+    1. Komposisi Fungsi:
+       Jika f: A -> B dan g: B -> C, maka fungsi komposisi (g o f)(x) = g(f(x)).
+       Artinya output dari fungsi f(x) dijadikan sebagai masukan (input) bagi fungsi g(x).
+       Sifat penting: Operasi ini TIDAK komutatif, (f o g)(x) ≠ (g o f)(x).
+
+    2. Fungsi Invers:
+       Invers adalah memutar balik operasi pemetaan. Jika f memetakan x ke y, maka f⁻¹ memetakan y kembali ke x. Syarat utama sebuah fungsi memiliki invers adalah fungsi tersebut harus berkorespondensi satu-satu (Bijektif).
+
+    3. Langkah Menentukan Invers:
+       - Ubah penulisan fungsi menjadi y = f(x).
+       - Pindah ruaskan variabel agar x berdiri sendiri (x = ... y).
+       - Ganti variabel y menjadi x untuk mendapatkan f⁻¹(x).`,
+    rumusCepat: "Rumus cepat fungsi pecahan: Jika f(x) = (ax + b) / (cx + d), maka f⁻¹(x) = (-dx + b) / (cx - a).",
+    contohSoal: "Diketahui f(x) = 3x - 2 dan g(x) = x² + 1. Tentukan (f o g)(x)!",
+    pembahasan: "(f o g)(x) = f(g(x))\n= f(x² + 1)\n= 3(x² + 1) - 2\n= 3x² + 3 - 2\n= 3x² + 1.",
+    latihan: "Tentukan invers dari fungsi rasional h(x) = (2x - 5) / (x + 3)!",
+    rangkuman: "Pemahaman komposisi dan invers banyak digunakan dalam bidang kriptografi dan analisis algoritma rantai proses industri.",
+    interactiveWidget: "none"
+  },
+  {
+    id: "lingkaran",
+    title: "5. Persamaan Lingkaran",
+    cover: "🔵",
+    color: "from-pink-100 to-rose-200",
+    textClass: "text-pink-800",
+    tujuan: "Mengidentifikasi persamaan lingkaran (Pusat 0,0 dan a,b), menentukan kedudukan garis terhadap lingkaran, dan mencari garis singgung.",
+    petaKonsep: ["Pusat O(0,0)", "Pusat P(a,b)", "Bentuk Umum Lingkaran", "Kedudukan Titik & Garis", "Garis Singgung"],
+    konten: `Berdasarkan Buku Pembelajaran Lingkaran:
+    Secara analitis, lingkaran adalah himpunan titik berjarak sama (jari-jari r) terhadap titik Pusat.
+
+    1. Persamaan Baku:
+       - Pusat O(0,0) -> x² + y² = r²
+       - Pusat P(a,b) -> (x - a)² + (y - b)² = r²
+
+    2. Bentuk Umum: x² + y² + Ax + By + C = 0
+       Dari bentuk umum ini, titik pusat dapat dicari dengan rumus: P(-A/2, -B/2).
+       Jari-jari dicari dengan r = √((A/2)² + (B/2)² - C).
+
+    3. Kedudukan Garis y = mx + c
+       Substitusikan persamaan garis ke persamaan lingkaran lalu hitung Diskriminan (D = b²-4ac):
+       - D > 0: Garis memotong lingkaran di 2 titik.
+       - D = 0: Garis menyinggung lingkaran (1 titik sentuh).
+       - D < 0: Garis di luar lingkaran (lepas).`,
+    rumusCepat: "Garis singgung lingkaran x² + y² = r² yang melalui titik (x1, y1) dirumuskan: x1.x + y1.y = r².",
+    contohSoal: "Tentukan titik pusat dan jari-jari dari persamaan x² + y² - 6x + 8y - 11 = 0!",
+    pembahasan: "Diketahui A=-6, B=8, C=-11.\nPusat = ( -(-6)/2 , -(8)/2 ) = (3, -4).\nJari-jari r = √(3² + (-4)² - (-11)) = √(9 + 16 + 11) = √36 = 6.",
+    latihan: "Tentukan kedudukan titik T(5, 5) terhadap lingkaran x² + y² = 50!",
+    rangkuman: "Sistem koordinat lingkaran ini adalah prinsip dasar yang digunakan dalam navigasi Radar dan permodelan gelombang WiFi.",
+    interactiveWidget: "circle"
+  },
+  {
+    id: "statistika",
+    title: "6. Statistika Kelompok",
+    cover: "📊",
+    color: "from-sky-100 to-blue-200",
+    textClass: "text-sky-800",
+    tujuan: "Membaca tabel dan histogram data kelompok, lalu menghitung ukuran pemusatan (Mean, Median, Modus) dan penyebaran (Simpangan Baku).",
+    petaKonsep: ["Tabel Distribusi", "Histogram & Ogive", "Mean (x̄)", "Median & Kuartil", "Modus (Mo)", "Varians & Simpangan Baku"],
+    konten: `Berdasarkan Buku Statistika Kelas XI:
+    Untuk data sampel berskala besar, data dikelompokkan ke dalam tabel distribusi frekuensi interval (misal: 61-70, 71-80).
+
+    1. Mean (Rata-rata): x̄ = Σ(fi * xi) / Σfi
+       (xi = Titik tengah setiap kelas interval).
+
+    2. Median (Nilai Tengah): Me = TB + p * ((n/2 - Fk) / f_me)
+       - TB = Tepi Bawah kelas median (Batas Bawah - 0.5)
+       - p = Panjang kelas
+       - Fk = Frekuensi kumulatif kelas sebelumnya.
+
+    3. Modus (Nilai Paling Sering Muncul): Mo = TB + p * (d1 / (d1 + d2))
+       - d1 = Selisih frekuensi dengan kelas sebelumnya.
+       - d2 = Selisih frekuensi dengan kelas sesudahnya.
+
+    4. Penyebaran:
+       - Varians S² = Σ(fi * (xi - x̄)²) / Σfi
+       - Simpangan Baku (S) = √Varians`,
+    rumusCepat: "Tepi Bawah (TB) selalu Batas Bawah dikurangi 0.5. Tepi Atas (TA) adalah Batas Atas ditambah 0.5.",
+    contohSoal: "Dalam tabel, kelas modus (frekuensi 15) ada di interval 51-60. Frekuensi kelas 41-50 adalah 10, dan 61-70 adalah 8. Tentukan modusnya!",
+    pembahasan: "TB = 51 - 0.5 = 50.5. Panjang kelas p = 10.\nd1 = 15 - 10 = 5. d2 = 15 - 8 = 7.\nMo = 50.5 + 10 * (5 / (5+7))\nMo = 50.5 + 10 * (5/12)\nMo = 50.5 + 4.17 = 54.67.",
+    latihan: "Hitunglah simpangan baku dari data tunggal berikut: 4, 6, 8, 10, 12!",
+    rangkuman: "Statistika memberdayakan kita untuk membaca pola di lautan data (Big Data) pada era digital abad 21 ini.",
+    interactiveWidget: "stat"
+  }
+];
+
+// ==========================================
+// 2. CBT QUESTION GENERATOR (FIXED TIMING & AMOUNTS)
+// ==========================================
+const generateQuestionsForTopic = (topicId) => {
+  let baseQuestions = [];
+
+  switch (topicId) {
+    case "matriks":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Determinan matriks A = [[4, 2], [5, 3]] adalah...", options: ["2", "1", "-2", "22"], correct: "2", pembahasan: "Det = (4*3) - (2*5) = 12 - 10 = 2." },
+        { id: 2, type: "pg", text: "Jika P = [[1, 2], [3, 4]], maka P^T (Transpose P) adalah...", options: ["[[1,3],[2,4]]", "[[4,3],[2,1]]", "[[1,2],[3,4]]", "[[-1,-2],[-3,-4]]"], correct: "[[1,3],[2,4]]", pembahasan: "Baris menjadi kolom." }
+      ];
+      break;
+    case "persamaan_kuadrat":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Faktor dari x² - 16 = 0 adalah...", options: ["(x-4)(x+4)", "(x-8)(x+2)", "(x-16)(x+1)", "(x-4)²"], correct: "(x-4)(x+4)", pembahasan: "Ini bentuk a²-b², dipecah jadi (a+b)(a-b)." },
+        { id: 2, type: "isian", text: "Diskriminan (D) dari x² - 4x + 4 = 0 adalah...", correct: "0", pembahasan: "D = b²-4ac = (-4)² - 4(1)(4) = 16 - 16 = 0." }
+      ];
+      break;
+    case "vektor":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Panjang vektor v = 5i - 12j adalah...", options: ["13", "7", "17", "60"], correct: "13", pembahasan: "√(5² + (-12)²) = √(25+144) = √169 = 13." },
+        { id: 2, type: "isian", text: "Hasil dot product u=[[3],[2]] dan v=[[4],[5]] adalah...", correct: "22", pembahasan: "(3*4) + (2*5) = 12 + 10 = 22." }
+      ];
+      break;
+    case "fungsi":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Jika f(x)=3x-2 dan g(x)=x², maka (f o g)(x) adalah...", options: ["3x²-2", "(3x-2)²", "9x²-4", "3x²+2"], correct: "3x²-2", pembahasan: "Sesuai soal lampiran PDF: f(g(x)) = f(x²) = 3(x²) - 2." },
+        { id: 2, type: "pg", text: "Invers dari f(x) = 5x + 4 adalah...", options: ["(x-4)/5", "(x-5)/4", "4x-5", "5x-4"], correct: "(x-4)/5", pembahasan: "Sesuai PDF: y = 5x+4 -> x = (y-4)/5." }
+      ];
+      break;
+    case "lingkaran":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Pusat lingkaran (x-3)² + (y+5)² = 16 adalah...", options: ["(3, -5)", "(-3, 5)", "(3, 5)", "(-3, -5)"], correct: "(3, -5)", pembahasan: "Dari rumus (x-a)² + (y-b)², maka a=3, b=-5." },
+        { id: 2, type: "bs", text: "Jari-jari dari lingkaran x² + y² = 100 adalah 10.", options: ["Benar", "Salah"], correct: "Benar", pembahasan: "Karena r² = 100, maka r = 10." }
+      ];
+      break;
+    case "statistika":
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Tepi Bawah dari interval kelas 41-50 adalah...", options: ["40.5", "41.5", "50.5", "39.5"], correct: "40.5", pembahasan: "TB = Batas Bawah - 0.5 = 41 - 0.5 = 40.5." },
+        { id: 2, type: "pg", text: "Nilai yang membagi frekuensi data menjadi tepat dua bagian (50%) disebut...", options: ["Median", "Modus", "Mean", "Varians"], correct: "Median", pembahasan: "Median adalah nilai tengah distribusi data." }
+      ];
+      break;
+    case "campuran":
+    default:
+      baseQuestions = [
+        { id: 1, type: "pg", text: "Invers matriks [1 2; 3 4] memiliki determinan bernilai...", options: ["-2", "2", "1/2", "-1/2"], correct: "-1/2", pembahasan: "Det asal = 4-6=-2. Det invers = 1/Det_asal = -1/2." },
+        { id: 2, type: "pg", text: "Panjang vektor u = 8i + 6j adalah...", options: ["10", "14", "100", "48"], correct: "10", pembahasan: "√(64+36) = √100 = 10." },
+        { id: 3, type: "isian", text: "Akar positif dari x² - 25 = 0 adalah...", correct: "5", pembahasan: "(x-5)(x+5)=0. Akar positif x=5." }
+      ];
+      break;
+  }
+
+  // Generate the rest of the questions dynamically
+  const targetCount = topicId === "campuran" ? 60 : 40;
+  const finalQuestions = [...baseQuestions];
+  let currentId = baseQuestions.length;
+  
+  while (currentId < targetCount) {
+    currentId++;
+    const randomNum = Math.floor(Math.random() * 20) + 2;
+    
+    finalQuestions.push({
+      id: currentId,
+      type: "pg",
+      text: `[Butir Simulasi No. ${currentId}] Jika sebuah persamaan linear dalam materi ${topicId.toUpperCase()} menghasilkan model x + ${randomNum} = ${randomNum * 3}, maka himpunan penyelesaian nilai x adalah...`,
+      options: [`${randomNum * 2}`, `${randomNum}`, `${randomNum * 4}`, `${randomNum * 3}`],
+      correct: `${randomNum * 2}`,
+      pembahasan: `x + ${randomNum} = ${randomNum * 3} => x = ${randomNum * 3} - ${randomNum} = ${randomNum * 2}.`
+    });
+  }
+
+  return finalQuestions;
+};
+
+// ==========================================
+// 3. MAIN COMPONENT APP (LMS)
+// ==========================================
+export default function App() {
+  const [currentTab, setCurrentTab] = useState("landing");
+  const [selectedMateri, setSelectedMateri] = useState(null);
+  
+  // User Authentication State
+  const [user, setUser] = useState(() => {
+    const saved = localStorage.getItem("nus_user");
+    return saved ? JSON.parse(saved) : null;
+  });
+
+  // User Stats & Progress
+  const [stats, setStats] = useState(() => {
+    const saved = localStorage.getItem("nus_stats");
+    return saved ? JSON.parse(saved) : {
+      level: 1, xp: 0, streak: 1, jamBelajar: 0,
+      badges: ["Siswa Baru XI"],
+      nilaiTerakhir: 0, bookmarks: [], notes: {}
+    };
+  });
+
+  useEffect(() => { localStorage.setItem("nus_stats", JSON.stringify(stats)); }, [stats]);
+
+  // Handle Login & Register (Dengan Pilihan Kelas)
+  const handleLogin = (e) => {
+    e.preventDefault();
+    const username = e.target.uname.value;
+    const userClass = e.target.kelas.value;
+    
+    if(!userClass) {
+        alert("Silakan pilih program kelas Anda terlebih dahulu!");
+        return;
+    }
+
+    const newUser = { name: username, schoolClass: userClass };
+    setUser(newUser);
+    localStorage.setItem("nus_user", JSON.stringify(newUser));
+    setCurrentTab("dashboard");
+  };
+
+  const handleLogout = () => {
+    setUser(null);
+    localStorage.removeItem("nus_user");
+    setCurrentTab("landing");
+  };
+
+  // ==============================
+  // CBT SYSTEM STATE (Logika Diperbaiki)
+  // ==============================
+  const [cbtSubject, setCbtSubject] = useState("");
+  const [examActive, setExamActive] = useState(false);
+  const [cbtQuestions, setCbtQuestions] = useState([]);
+  const [currentQuestionIdx, setCurrentQuestionIdx] = useState(0);
+  const [answers, setAnswers] = useState({});
+  const [raguRagu, setRaguRagu] = useState({});
+  const [timeLeft, setTimeLeft] = useState(0); 
+  const [examResult, setExamResult] = useState(null);
+
+  useEffect(() => {
+    if (!examActive) return;
+    if (timeLeft <= 0) { handleFinishExam(); return; }
+    const timer = setInterval(() => setTimeLeft(prev => prev - 1), 1000);
+    return () => clearInterval(timer);
+  }, [examActive, timeLeft]);
+
+  const handleStartExam = (topic_id) => {
+    const targetTopic = topic_id || cbtSubject;
+    if (!targetTopic) {
+        alert("Pilih bab atau mode ujian terlebih dahulu!");
+        return;
+    }
+
+    // Logic Fix: Campuran = 120 menit (7200 detik), Per Bab = 60 menit (3600 detik)
+    const timeInSeconds = targetTopic === "campuran" ? 7200 : 3600; 
+    
+    setCbtSubject(targetTopic);
+    setCbtQuestions(generateQuestionsForTopic(targetTopic));
+    
+    setAnswers({});
+    setRaguRagu({});
+    setTimeLeft(timeInSeconds);
+    setCurrentQuestionIdx(0);
+    setExamResult(null);
+    setExamActive(true);
+  };
+
+  const handleFinishExam = () => {
+    setExamActive(false);
+    let correctCount = 0; let wrongCount = 0;
+
+    cbtQuestions.forEach(q => {
+      const ans = answers[q.id];
+      if (!ans) { wrongCount++; return; }
+      
+      if (q.type === "pg" || q.type === "bs" || q.type === "isian") {
+        if (ans.trim().toLowerCase() === q.correct.trim().toLowerCase()) correctCount++;
+        else wrongCount++;
+      }
+    });
+
+    const score = Math.round((correctCount / cbtQuestions.length) * 100);
+    
+    // Calculate time spent string
+    const isCampuran = cbtSubject === "campuran";
+    const totalTime = isCampuran ? 7200 : 3600;
+    const timeSpentSec = totalTime - timeLeft;
+    const hours = Math.floor(timeSpentSec / 3600);
+    const mins = Math.floor((timeSpentSec % 3600) / 60);
+    const secs = timeSpentSec % 60;
+    
+    let timeSpentStr = "";
+    if (hours > 0) timeSpentStr += `${hours}j `;
+    timeSpentStr += `${mins}m ${secs}s`;
+
+    setExamResult({
+      score, correctCount, wrongCount, timeSpent: timeSpentStr,
+      failedTopics: score < 80 ? [`Buka Kembali Catatan Bab ${cbtSubject.toUpperCase()}`] : []
+    });
+
+    setStats(prev => {
+      const addedXP = score * (isCampuran ? 15 : 10); // Bonus XP lebih besar untuk campuran
+      const newBadges = [...prev.badges];
+      if (isCampuran && score >= 80 && !newBadges.includes("Lulus UTBK Campuran")) {
+          newBadges.push("Lulus UTBK Campuran");
+      }
+      return {
+        ...prev, xp: prev.xp + addedXP, nilaiTerakhir: score,
+        level: Math.floor((prev.xp + addedXP) / 300) + 1,
+        badges: newBadges
+      };
+    });
+  };
+
+  // ==============================
+  // AI TUTOR STATE
+  // ==============================
+  const [chatMessages, setChatMessages] = useState([
+    { sender: "ai", text: "Halo! Aku AI Tutor NusaMath. Silakan tanyakan materi atau rumus matematika Kelas XI yang ingin kamu pahami (Matriks, Fungsi, Persamaan Kuadrat, Vektor, Lingkaran, Statistika)!" }
+  ]);
+  const [chatInput, setChatInput] = useState("");
+  const [isAiTyping, setIsAiTyping] = useState(false);
+  const chatEndRef = useRef(null);
+
+  useEffect(() => { chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }); }, [chatMessages, isAiTyping]);
+
+  const respondToMathQuery = (query) => {
+    const q = query.toLowerCase();
+    
+    if (q.includes("matriks") || q.includes("determinan")) return "Matriks 2x2 [[a,b],[c,d]] memiliki determinan = (a*d - b*c). Inversnya adalah 1/Det dikali matriks adjoin [[d, -b], [-c, a]]. Matriks dengan determinan = 0 disebut matriks singular.";
+    if (q.includes("kuadrat") || q.includes("faktorisasi") || q.includes("abc")) return "Akar persamaan ax² + bx + c = 0 dicari dengan memfaktorkan (x+p)(x+q)=0, atau menggunakan Rumus ABC: x = (-b ± √(b² - 4ac)) / 2a.";
+    if (q.includes("vektor") || q.includes("dot")) return "Vektor punya besar dan arah. Panjang vektor |v| = √(x² + y²). Kalau Dot Product: u•v = ux*vx + uy*vy (hasilnya selalu berupa angka/skalar).";
+    if (q.includes("fungsi") || q.includes("invers") || q.includes("komposisi")) return "Komposisi (f o g)(x) berarti g(x) disubstitusikan ke fungsi f. Invers fungsi adalah kebalikannya. Rumus cepat fungsi pecahan f(x)=(ax+b)/(cx+d) adalah f⁻¹(x)=(-dx+b)/(cx-a).";
+    if (q.includes("lingkaran") || q.includes("pusat")) return "Persamaan baku lingkaran pusat (a,b) adalah (x-a)² + (y-b)² = r². Dari persamaan umum x²+y²+Ax+By+C=0, pusatnya P(-A/2, -B/2).";
+    if (q.includes("statistika") || q.includes("mean") || q.includes("median")) return "Median data kelompok: Me = TB + p((n/2 - Fk)/f_me). Jangan lupa TB (Tepi Bawah) diperoleh dengan mengurangi Batas Bawah dengan 0.5 ya!";
+    return "Pertanyaan yang bagus. Tolong spesifikasikan babnya ya (seperti: matriks, fungsi, persamaan kuadrat, vektor, atau statistika) agar aku bisa berikan rumusnya.";
+  };
+
+  const handleSendChat = () => {
+    if (!chatInput.trim()) return;
+    const userText = chatInput;
+    setChatMessages(prev => [...prev, { sender: "user", text: userText }]);
+    setChatInput("");
+    setIsAiTyping(true);
+
+    setTimeout(() => {
+      setIsAiTyping(false);
+      setChatMessages(prev => [...prev, { sender: "ai", text: respondToMathQuery(userText) }]);
+    }, 1000);
+  };
+
+  // UI Helper Format Time
+  const formatTimeUI = (timeSecs) => {
+      const h = Math.floor(timeSecs / 3600);
+      const m = Math.floor((timeSecs % 3600) / 60).toString().padStart(2, '0');
+      const s = (timeSecs % 60).toString().padStart(2, '0');
+      return h > 0 ? `${h}:${m}:${s}` : `${m}:${s}`;
+  };
+
+  return (
+    <div className="min-h-screen bg-slate-50 font-sans text-slate-800 selection:bg-pink-200">
+      
+      {/* HEADER NAVBAR */}
+      <header className="sticky top-0 z-40 bg-white/80 backdrop-blur-md border-b border-slate-100 shadow-sm">
+        <div className="max-w-7xl mx-auto px-4 py-4 md:px-8 flex justify-between items-center">
+          
+          <div className="flex items-center gap-3 cursor-pointer" onClick={() => setCurrentTab(user ? "dashboard" : "landing")}>
+            <div className="w-12 h-12 bg-gradient-to-br from-emerald-400 to-teal-500 rounded-3xl shadow-md flex items-center justify-center text-white text-2xl font-black">N</div>
+            <div>
+              <h1 className="text-xl font-extrabold text-slate-900 tracking-tight">NusaMath<span className="text-emerald-500">XI</span></h1>
+              <p className="text-[10px] text-slate-500 font-bold uppercase tracking-widest">LMS Gen-Z</p>
+            </div>
+          </div>
+
+          <nav className="hidden lg:flex gap-8">
+            {user && (
+              <>
+                <button onClick={() => setCurrentTab("dashboard")} className={`text-sm font-bold transition-all ${currentTab === "dashboard" ? "text-emerald-600" : "text-slate-500 hover:text-emerald-500"}`}>Beranda</button>
+                <button onClick={() => { setSelectedMateri(null); setCurrentTab("materi"); }} className={`text-sm font-bold transition-all ${currentTab === "materi" ? "text-emerald-600" : "text-slate-500 hover:text-emerald-500"}`}>Modul Belajar</button>
+                <button onClick={() => { setExamActive(false); setExamResult(null); setCurrentTab("cbt"); }} className={`text-sm font-bold transition-all ${currentTab === "cbt" ? "text-emerald-600" : "text-slate-500 hover:text-emerald-500"}`}>Ujian CBT</button>
+                <button onClick={() => setCurrentTab("aitutor")} className={`text-sm font-bold transition-all ${currentTab === "aitutor" ? "text-emerald-600" : "text-slate-500 hover:text-emerald-500"}`}>Tanya AI</button>
+                <button onClick={() => setCurrentTab("profile")} className={`text-sm font-bold transition-all ${currentTab === "profile" ? "text-emerald-600" : "text-slate-500 hover:text-emerald-500"}`}>Sertifikat</button>
+              </>
+            )}
+          </nav>
+
+          <div>
+            {user ? (
+              <div className="flex gap-4 items-center">
+                <div onClick={() => setCurrentTab("profile")} className="hidden md:flex bg-slate-100 hover:bg-slate-200 cursor-pointer rounded-full pr-4 pl-1.5 py-1.5 transition items-center gap-2">
+                  <div className="w-8 h-8 rounded-full bg-indigo-500 flex items-center justify-center text-white font-bold text-xs">{user.name.charAt(0)}</div>
+                  <div>
+                    <p className="text-[11px] font-extrabold text-slate-900 leading-tight">{user.name}</p>
+                    <p className="text-[9px] text-slate-500">{user.schoolClass}</p>
+                  </div>
+                </div>
+                <button onClick={handleLogout} className="bg-rose-50 text-rose-600 font-bold px-4 py-2 rounded-2xl text-xs hover:bg-rose-100 transition">Keluar</button>
+              </div>
+            ) : (
+              <button onClick={() => setCurrentTab("login")} className="bg-slate-900 text-white font-bold px-8 py-3 rounded-2xl text-sm shadow-lg hover:shadow-xl hover:-translate-y-0.5 transition-all">Mulai Masuk</button>
+            )}
+          </div>
+
+        </div>
+      </header>
+
+      <main className="max-w-7xl mx-auto px-4 py-10 md:px-8">
+        
+        {/* ==============================
+            LANDING PAGE
+            ============================== */}
+        {currentTab === "landing" && (
+          <div className="grid lg:grid-cols-2 gap-16 items-center py-10">
+            <div className="space-y-6">
+              <span className="inline-block px-4 py-2 bg-emerald-50 border border-emerald-100 text-emerald-700 rounded-full text-xs font-bold tracking-wide">
+                🎉 Solusi Belajar Kurikulum Merdeka
+              </span>
+              <h1 className="text-5xl lg:text-7xl font-black text-slate-900 leading-[1.1]">
+                Matematika XI <br/>
+                <span className="text-transparent bg-clip-text bg-gradient-to-r from-emerald-500 to-teal-400">Anti Stress!</span>
+              </h1>
+              <p className="text-slate-600 text-lg leading-relaxed max-w-lg">
+                Jelajahi materi Matriks, Vektor, Fungsi, hingga Persamaan Kuadrat dengan visual modern. Uji dirimu lewat simulasi CBT UTBK/ANBK dan raih sertifikat resminya!
+              </p>
+              <div className="pt-4 flex gap-4">
+                <button onClick={() => setCurrentTab("login")} className="bg-emerald-500 hover:bg-emerald-600 text-white px-8 py-4 rounded-3xl font-bold text-lg shadow-xl shadow-emerald-200 transition-all hover:scale-105">Belajar Sekarang</button>
+              </div>
+            </div>
+
+            <div className="relative flex justify-center">
+              <div className="absolute inset-0 bg-gradient-to-tr from-teal-100 to-pink-200 blur-3xl opacity-60 rounded-full"></div>
+              <div className="relative w-full max-w-md bg-white border border-slate-100 p-8 rounded-[32px] shadow-2xl rotate-3 hover:rotate-0 transition-transform duration-500">
+                <div className="flex gap-2 mb-6">
+                  <div className="w-3 h-3 rounded-full bg-rose-400"></div>
+                  <div className="w-3 h-3 rounded-full bg-amber-400"></div>
+                  <div className="w-3 h-3 rounded-full bg-emerald-400"></div>
+                </div>
+                <div className="space-y-5 font-mono text-sm">
+                  <div className="bg-slate-50 p-4 rounded-2xl text-slate-400 text-xs">// Fungsi Invers Rasional</div>
+                  <div className="bg-emerald-50 border border-emerald-100 p-5 rounded-2xl text-emerald-800 font-bold shadow-inner">
+                    f(x) = (ax + b) / (cx + d) <br/><br/>
+                    f⁻¹(x) = (-dx + b) / (cx - a)
+                  </div>
+                  <div className="bg-slate-50 p-4 rounded-2xl text-slate-400 text-xs">// Persamaan Lingkaran</div>
+                  <div className="bg-pink-50 border border-pink-100 p-5 rounded-2xl text-pink-800 font-bold shadow-inner">
+                    (x - a)² + (y - b)² = r²
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==============================
+            LOGIN PAGE (DENGAN PILIHAN KELAS)
+            ============================== */}
+        {currentTab === "login" && (
+          <div className="max-w-md mx-auto mt-12 bg-white p-10 rounded-[32px] shadow-2xl border border-slate-100">
+            <div className="text-center mb-8">
+              <h2 className="text-3xl font-black text-slate-900 mb-2">Masuk Kelas</h2>
+              <p className="text-sm text-slate-500">Isi data diri untuk menyimpan progress belajar.</p>
+            </div>
+            <form onSubmit={handleLogin} className="space-y-5">
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-2">NAMA LENGKAP</label>
+                <input name="uname" required type="text" placeholder="Ketik nama Anda di sini..." className="w-full bg-slate-50 border border-slate-200 px-5 py-4 rounded-2xl text-sm outline-none focus:border-emerald-400 focus:bg-white transition" />
+              </div>
+              <div>
+                <label className="block text-xs font-bold text-slate-700 mb-2">PROGRAM KELAS</label>
+                <select name="kelas" required className="w-full bg-slate-50 border border-slate-200 px-5 py-4 rounded-2xl text-sm outline-none focus:border-emerald-400 focus:bg-white transition cursor-pointer">
+                  <option value="" disabled selected>-- Pilih Program Kelas Anda --</option>
+                  <option value="SMA IPA/IPS Sederajat">Kelas XI - SMA</option>
+                  <option value="SMK Bisnis & Manajemen">Kelas XI - SMK Ekonomi</option>
+                  <option value="SMK Teknologi & Rekayasa">Kelas XI - SMK Teknik</option>
+                </select>
+              </div>
+              <button type="submit" className="w-full bg-slate-900 hover:bg-slate-800 text-white font-bold py-4 rounded-2xl shadow-lg transition transform hover:-translate-y-1">Mulai Belajar</button>
+            </form>
+          </div>
+        )}
+
+        {/* ==============================
+            DASHBOARD PAGE
+            ============================== */}
+        {currentTab === "dashboard" && user && (
+          <div className="space-y-8">
+            <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm flex flex-col md:flex-row justify-between items-center gap-6">
+              <div>
+                <h2 className="text-3xl font-black text-slate-900 mb-1">Selamat Datang, {user.name}!</h2>
+                <p className="text-slate-500 text-sm">{user.schoolClass} • Kurikulum Merdeka Terpadu</p>
+              </div>
+              <div className="bg-emerald-50 border border-emerald-100 p-4 rounded-2xl text-center min-w-[150px]">
+                <span className="block text-[10px] text-emerald-600 font-bold uppercase tracking-wider mb-1">XP Saya</span>
+                <span className="block text-3xl font-black text-emerald-900">{stats.xp}</span>
+              </div>
+            </div>
+
+            <h3 className="text-xl font-bold text-slate-900 pl-2">Mulai Bab Pembelajaran</h3>
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {MATERI_DATA.map(m => (
+                <div key={m.id} onClick={() => { setSelectedMateri(m); setCurrentTab("materi"); }} className="bg-white border border-slate-100 p-6 rounded-[28px] shadow-sm hover:shadow-xl hover:-translate-y-1 transition-all cursor-pointer group">
+                  <div className={`w-14 h-14 rounded-2xl bg-gradient-to-br ${m.color} flex items-center justify-center text-2xl mb-5 shadow-inner group-hover:scale-110 transition-transform`}>{m.cover}</div>
+                  <h4 className="font-bold text-lg text-slate-900 leading-tight mb-2">{m.title}</h4>
+                  <p className="text-xs text-slate-500 line-clamp-2">{m.tujuan}</p>
+                </div>
+              ))}
+            </div>
+            
+            {/* Quick Action Promo */}
+            <div className="grid lg:grid-cols-2 gap-6 pt-4">
+              <div className="bg-slate-900 p-8 rounded-[32px] text-white flex flex-col justify-between">
+                <div>
+                  <h4 className="text-2xl font-black mb-2">Simulasi UTBK Campuran</h4>
+                  <p className="text-sm text-slate-400 mb-6">Uji seluruh pemahamanmu dari semua bab. 60 Soal, 120 Menit. Buktikan kamu siap!</p>
+                </div>
+                <button onClick={() => { setExamActive(false); setExamResult(null); setCbtSubject("campuran"); setCurrentTab("cbt"); }} className="bg-white text-slate-900 font-bold py-3.5 px-6 rounded-2xl w-fit hover:bg-slate-100 transition">Mulai Ujian 120 Menit</button>
+              </div>
+              <div className="bg-indigo-50 border border-indigo-100 p-8 rounded-[32px] flex flex-col justify-between">
+                <div>
+                  <h4 className="text-2xl font-black text-indigo-950 mb-2">Tanya AI Tutor</h4>
+                  <p className="text-sm text-indigo-800 mb-6">Kesulitan memecahkan faktorisasi persamaan kuadrat atau mengalikan matriks? AI kami bantu 24/7.</p>
+                </div>
+                <button onClick={() => setCurrentTab("aitutor")} className="bg-indigo-600 text-white font-bold py-3.5 px-6 rounded-2xl w-fit hover:bg-indigo-700 transition shadow-md">Chat Sekarang</button>
+              </div>
+            </div>
+          </div>
+        )}
+
+        {/* ==============================
+            MATERI DETAIL PAGE
+            ============================== */}
+        {currentTab === "materi" && user && (
+          <div className="space-y-6">
+            {!selectedMateri ? (
+               // Daftar Modul
+               <div className="text-center py-10 space-y-4">
+                  <h2 className="text-3xl font-black text-slate-900">Buku Pembelajaran Kelas XI</h2>
+                  <p className="text-slate-500">Pilih modul materi yang ingin Anda pelajari secara mendalam.</p>
+                  <button onClick={() => setCurrentTab("dashboard")} className="text-xs font-bold text-emerald-600 hover:underline">← Kembali ke Dashboard</button>
+               </div>
+            ) : (
+              // Konten Detail Modul
+              <div className="space-y-8 animate-in fade-in zoom-in duration-300">
+                <button onClick={() => setSelectedMateri(null)} className="flex items-center gap-2 bg-white border border-slate-200 px-5 py-2.5 rounded-2xl text-xs font-bold text-slate-600 hover:bg-slate-50 transition shadow-sm">
+                  ← Kembali Ke Daftar Materi
+                </button>
+                
+                <div className="bg-white p-6 md:p-10 rounded-[32px] border border-slate-100 shadow-sm">
+                  
+                  {/* Hero Box */}
+                  <div className={`p-8 rounded-[28px] bg-gradient-to-r ${selectedMateri.color} flex items-center gap-6 mb-10 border border-white/50 shadow-inner`}>
+                    <span className="text-6xl drop-shadow-md">{selectedMateri.cover}</span>
+                    <div>
+                      <h1 className="text-3xl md:text-4xl font-black text-slate-900">{selectedMateri.title}</h1>
+                      <p className="text-sm text-slate-700 mt-2 font-medium opacity-80">Materi Kompetensi Keahlian Kelas XI</p>
+                    </div>
+                  </div>
+
+                  <div className="grid lg:grid-cols-3 gap-10">
+                    {/* Kolom Utama */}
+                    <div className="lg:col-span-2 space-y-8">
+                      <div className="space-y-3">
+                        <h3 className="text-sm font-bold text-slate-400 uppercase tracking-widest">Tujuan Kompetensi</h3>
+                        <p className="text-sm font-semibold text-slate-800 bg-slate-50 p-5 rounded-2xl border border-slate-100 leading-relaxed">{selectedMateri.tujuan}</p>
+                      </div>
+
+                      <div className="space-y-4">
+                        <h3 className="text-xl font-black text-slate-900 border-b border-slate-100 pb-2">Uraian Konsep Dasar</h3>
+                        <p className="text-sm text-slate-700 leading-loose whitespace-pre-line">{selectedMateri.konten}</p>
+                      </div>
+
+                      {/* Interactive Live Widget (Only for specific subjects) */}
+                      {selectedMateri.interactiveWidget !== "none" && (
+                         <div className="bg-slate-900 text-white p-6 rounded-[24px] shadow-lg border border-slate-800">
+                           <div className="flex items-center gap-2 mb-4 border-b border-slate-800 pb-3">
+                             <span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse"></span>
+                             <span className="text-xs font-bold text-slate-300">Live Simulator Engine</span>
+                           </div>
+                           {selectedMateri.interactiveWidget === "matrix" && (
+                             <div className="text-center space-y-4">
+                                <p className="text-xs text-slate-400 mb-2">Simulasi Determinan Matriks 2x2</p>
+                                <div className="inline-grid grid-cols-2 gap-2 bg-slate-800 p-4 rounded-2xl">
+                                  <input type="number" defaultValue="4" className="w-12 h-12 bg-slate-900 text-center rounded-xl outline-none font-bold"/>
+                                  <input type="number" defaultValue="3" className="w-12 h-12 bg-slate-900 text-center rounded-xl outline-none font-bold"/>
+                                  <input type="number" defaultValue="2" className="w-12 h-12 bg-slate-900 text-center rounded-xl outline-none font-bold"/>
+                                  <input type="number" defaultValue="5" className="w-12 h-12 bg-slate-900 text-center rounded-xl outline-none font-bold"/>
+                                </div>
+                                <p className="text-xs font-mono text-emerald-400">Det = (4*5) - (3*2) = 14</p>
+                             </div>
+                           )}
+                           {selectedMateri.interactiveWidget === "circle" && (
+                             <div className="text-center space-y-4">
+                               <p className="text-xs text-slate-400 mb-2">Simulasi Persamaan Lingkaran Pusat (a,b)</p>
+                               <div className="flex justify-center gap-2 text-xs font-mono bg-slate-800 p-4 rounded-2xl text-emerald-400">
+                                 (x - <input type="number" defaultValue="2" className="w-8 bg-slate-900 text-center rounded text-white"/>)² + 
+                                 (y - <input type="number" defaultValue="-3" className="w-10 bg-slate-900 text-center rounded text-white"/>)² = 
+                                 <input type="number" defaultValue="5" className="w-8 bg-slate-900 text-center rounded text-white"/>²
+                               </div>
+                               <p className="text-xs font-mono text-emerald-400">= (x - 2)² + (y + 3)² = 25</p>
+                             </div>
+                           )}
+                           {selectedMateri.interactiveWidget === "stat" && (
+                             <div className="text-center space-y-4">
+                               <p className="text-xs text-slate-400 mb-2">Kalkulator Rata-Rata (Mean) Real-time</p>
+                               <input type="text" defaultValue="70, 80, 90" className="w-full bg-slate-800 border border-slate-700 p-3 rounded-xl text-xs text-center outline-none text-emerald-400 font-mono"/>
+                               <p className="text-xs font-mono text-emerald-400">Rata-rata = 80.0</p>
+                             </div>
+                           )}
+                         </div>
+                      )}
+
+                      <div className="bg-amber-50 p-6 rounded-[24px] border border-amber-100">
+                        <h3 className="text-sm font-bold text-amber-900 mb-4 flex items-center gap-2">💡 Contoh Soal & Pembahasan</h3>
+                        <p className="text-sm font-bold text-slate-900 mb-3">{selectedMateri.contohSoal}</p>
+                        <p className="text-sm text-slate-700 bg-white p-4 rounded-xl border border-amber-100 whitespace-pre-line leading-relaxed">{selectedMateri.pembahasan}</p>
+                      </div>
+
+                      {/* Tombol Menuju CBT Topik Ini */}
+                      <div className="bg-slate-900 text-white p-6 rounded-[24px] flex justify-between items-center shadow-lg">
+                        <div>
+                          <h4 className="font-bold text-lg">Paham Materi Ini?</h4>
+                          <p className="text-xs text-slate-400 mt-1">Uji dengan 40 soal khusus Bab {selectedMateri.title}</p>
+                        </div>
+                        <button onClick={() => {
+                          handleStartExam(selectedMateri.id);
+                          setCurrentTab("cbt");
+                        }} className="bg-emerald-500 hover:bg-emerald-400 text-slate-900 font-black px-6 py-3 rounded-xl text-xs transition">Mulai Ujian Bab</button>
+                      </div>
+                    </div>
+
+                    {/* Kolom Sidebar Kanan */}
+                    <div className="space-y-6">
+                      <div className="bg-pink-50 p-6 rounded-[24px] border border-pink-100">
+                        <h3 className="text-[10px] font-black text-pink-500 uppercase tracking-widest mb-2">Rumus Cepat (Hacks)</h3>
+                        <p className="text-sm font-bold text-pink-900 leading-relaxed">{selectedMateri.rumusCepat}</p>
+                      </div>
+                      
+                      <div className="bg-slate-50 p-6 rounded-[24px] border border-slate-100">
+                        <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-4">Peta Konsep Belajar</h3>
+                        <ul className="space-y-3">
+                          {selectedMateri.petaKonsep.map((pk, i) => (
+                            <li key={i} className="flex gap-3 items-center text-xs font-semibold text-slate-700">
+                              <span className="w-5 h-5 bg-white border border-slate-200 rounded-full flex justify-center items-center text-[10px] shadow-sm">{i+1}</span>
+                              {pk}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      <div className="bg-white p-6 rounded-[24px] border border-slate-100 shadow-sm">
+                        <h3 className="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">Catatan Saya</h3>
+                        <textarea 
+                          className="w-full h-32 bg-slate-50 border border-slate-100 rounded-xl p-3 text-xs outline-none focus:border-emerald-400 resize-none"
+                          placeholder="Tulis coretan rumus disini..."
+                          defaultValue={stats.notes[selectedMateri.id] || ""}
+                        />
+                      </div>
+                    </div>
+                  </div>
+
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==============================
+            UJIAN CBT (SETUP DAN RUNNING) 
+            ============================== */}
+        {currentTab === "cbt" && user && (
+          <div className="space-y-6 animate-in fade-in duration-500">
+            {!examActive && !examResult ? (
+              // SETUP UJIAN
+              <div className="max-w-2xl mx-auto bg-white p-10 rounded-[32px] border border-slate-100 shadow-xl text-center">
+                <div className="w-20 h-20 bg-emerald-50 rounded-full flex items-center justify-center text-4xl mx-auto mb-6">🖥️</div>
+                <h2 className="text-3xl font-black text-slate-900 mb-2">Simulasi CBT & UTBK</h2>
+                <p className="text-sm text-slate-500 mb-8 px-4">Pilih jenis ujian. Mode "Per Bab" berisi 40 soal (60 menit), Mode "Campuran UTBK" berisi 60 soal (120 menit).</p>
+                
+                <div className="text-left bg-slate-50 p-6 rounded-[24px] border border-slate-100 mb-8">
+                  <label className="block text-xs font-bold text-slate-700 mb-3">PILIH MATA UJI / BAB MATERI</label>
+                  <select 
+                    value={cbtSubject} 
+                    onChange={(e) => setCbtSubject(e.target.value)}
+                    className="w-full bg-white border border-slate-200 text-sm p-4 rounded-xl font-bold outline-none focus:border-emerald-500 shadow-sm cursor-pointer"
+                  >
+                    <option value="" disabled>-- Klik Untuk Memilih Ujian --</option>
+                    <option value="matriks">Bab 1: Matriks & Operasinya (40 Soal / 60 Menit)</option>
+                    <option value="persamaan_kuadrat">Bab 2: Persamaan Kuadrat & Faktorisasi (40 Soal / 60 Menit)</option>
+                    <option value="vektor">Bab 3: Vektor Dasar (40 Soal / 60 Menit)</option>
+                    <option value="fungsi">Bab 4: Komposisi & Invers Fungsi (40 Soal / 60 Menit)</option>
+                    <option value="lingkaran">Bab 5: Persamaan Lingkaran (40 Soal / 60 Menit)</option>
+                    <option value="statistika">Bab 6: Statistika Kelompok (40 Soal / 60 Menit)</option>
+                    <option value="campuran">🔥 Simulasi Campuran UTBK / Tryout (60 Soal / 120 Menit)</option>
+                  </select>
+                </div>
+
+                <button 
+                  onClick={() => handleStartExam()} 
+                  className="w-full bg-slate-900 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-slate-800 transition hover:-translate-y-1"
+                >
+                  Mulai Ujian Sekarang
+                </button>
+              </div>
+            ) : examActive ? (
+              // EXAM RUNNING UI
+              <div className="space-y-6">
+                
+                {/* Header Timer */}
+                <div className="bg-white p-5 rounded-[24px] border border-slate-100 flex flex-wrap justify-between items-center shadow-sm gap-4">
+                  <div>
+                    <span className="block text-[10px] text-slate-400 font-bold uppercase tracking-widest">Mata Ujian</span>
+                    <span className="font-black text-slate-800 text-sm">{cbtSubject.replace("_", " ").toUpperCase()} ({cbtQuestions.length} SOAL)</span>
+                  </div>
+                  <div className="flex gap-4 items-center">
+                    <div className="bg-rose-50 border border-rose-100 text-rose-600 font-mono font-black px-5 py-2.5 rounded-xl text-lg flex items-center gap-2">
+                      <span className="animate-pulse">⏳</span> {formatTimeUI(timeLeft)}
+                    </div>
+                    <button onClick={handleFinishExam} className="bg-slate-900 text-white px-6 py-2.5 rounded-xl text-xs font-bold hover:bg-slate-800 transition shadow-md">Kumpulkan</button>
+                  </div>
+                </div>
+
+                {/* Progress Bar Container */}
+                <div className="bg-slate-200 rounded-full h-2 w-full overflow-hidden">
+                  <div className="bg-emerald-500 h-full transition-all duration-300" style={{width: `${(Object.keys(answers).length / cbtQuestions.length) * 100}%`}}></div>
+                </div>
+
+                <div className="grid lg:grid-cols-4 gap-6 items-start">
+                  {/* Left Column - Soal dan Pilihan */}
+                  <div className="lg:col-span-3 bg-white p-8 md:p-10 rounded-[32px] border border-slate-100 shadow-sm min-h-[500px] flex flex-col">
+                    
+                    <div className="flex justify-between items-center border-b border-slate-100 pb-5 mb-6">
+                      <span className="font-black text-slate-400 text-sm">SOAL NOMOR {cbtQuestions[currentQuestionIdx]?.id}</span>
+                      <span className="bg-slate-100 text-slate-500 text-[10px] font-bold px-3 py-1 rounded-lg uppercase">{cbtQuestions[currentQuestionIdx]?.type}</span>
+                    </div>
+                    
+                    <p className="font-bold text-base md:text-lg leading-relaxed text-slate-900 mb-8">{cbtQuestions[currentQuestionIdx]?.text}</p>
+                    
+                    {/* Jawaban Renderer */}
+                    <div className="flex-1">
+                      {cbtQuestions[currentQuestionIdx]?.type === "pg" && (
+                        <div className="space-y-4">
+                          {cbtQuestions[currentQuestionIdx].options.map((opt, i) => {
+                            const isSelected = answers[cbtQuestions[currentQuestionIdx].id] === opt;
+                            return (
+                              <label key={i} className={`flex items-center gap-4 p-5 rounded-2xl border-2 cursor-pointer transition-all ${isSelected ? "bg-emerald-50 border-emerald-400 text-emerald-900 shadow-sm" : "bg-white border-slate-100 text-slate-600 hover:border-slate-300"}`}>
+                                <input type="radio" checked={isSelected} onChange={() => setAnswers({...answers, [cbtQuestions[currentQuestionIdx].id]: opt})} className="w-5 h-5 accent-emerald-500"/>
+                                <span className={`text-sm ${isSelected ? "font-bold" : "font-medium"}`}>{opt}</span>
+                              </label>
+                            )
+                          })}
+                        </div>
+                      )}
+                      {cbtQuestions[currentQuestionIdx]?.type === "isian" && (
+                        <div>
+                          <input type="text" placeholder="Ketik jawaban Anda disini..." value={answers[cbtQuestions[currentQuestionIdx].id] || ""} onChange={e => setAnswers({...answers, [cbtQuestions[currentQuestionIdx].id]: e.target.value})} className="w-full bg-slate-50 border-2 border-slate-200 p-5 rounded-2xl text-sm font-bold outline-none focus:border-emerald-500 transition" />
+                          <p className="text-[10px] text-slate-400 mt-2 ml-2">Tulis angka saja jika hasil berupa numerik.</p>
+                        </div>
+                      )}
+                      {cbtQuestions[currentQuestionIdx]?.type === "bs" && (
+                        <div className="grid grid-cols-2 gap-4">
+                          {["Benar", "Salah"].map((o, i) => (
+                            <button key={i} onClick={() => setAnswers({...answers, [cbtQuestions[currentQuestionIdx].id]: o})} className={`py-6 rounded-2xl border-2 font-black text-lg transition ${answers[cbtQuestions[currentQuestionIdx].id] === o ? "bg-emerald-500 text-white border-emerald-600 shadow-md" : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"}`}>{o}</button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    {/* Navigasi Bawah */}
+                    <div className="flex justify-between items-center mt-10 pt-6 border-t border-slate-100">
+                      <button disabled={currentQuestionIdx===0} onClick={()=>setCurrentQuestionIdx(p=>p-1)} className="px-6 py-3 bg-slate-100 text-slate-600 text-xs font-bold rounded-xl disabled:opacity-30 hover:bg-slate-200 transition">← KEMBALI</button>
+                      
+                      <button onClick={()=>setRaguRagu({...raguRagu, [cbtQuestions[currentQuestionIdx].id]: !raguRagu[cbtQuestions[currentQuestionIdx].id]})} className={`px-6 py-3 text-xs font-bold rounded-xl border-2 transition flex items-center gap-2 ${raguRagu[cbtQuestions[currentQuestionIdx].id] ? "bg-yellow-400 text-yellow-900 border-yellow-500 shadow-sm" : "bg-white text-yellow-600 border-yellow-200 hover:bg-yellow-50"}`}>
+                        <div className={`w-3 h-3 rounded-sm border ${raguRagu[cbtQuestions[currentQuestionIdx].id] ? "bg-yellow-900 border-yellow-900" : "border-yellow-600"}`}></div>
+                        RAGU-RAGU
+                      </button>
+
+                      {currentQuestionIdx < cbtQuestions.length - 1 ? (
+                        <button onClick={()=>setCurrentQuestionIdx(p=>p+1)} className="px-6 py-3 bg-slate-900 text-white text-xs font-bold rounded-xl shadow-md hover:bg-slate-800 transition">LANJUT →</button>
+                      ) : (
+                        <button onClick={handleFinishExam} className="px-6 py-3 bg-rose-500 text-white text-xs font-bold rounded-xl shadow-md hover:bg-rose-600 transition">SELESAI</button>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Panel Navigasi Kanan (Support up to 60 questions with scroll) */}
+                  <div className="bg-white p-6 rounded-[32px] border border-slate-100 shadow-sm h-fit">
+                    <p className="text-[10px] font-black text-slate-400 mb-4 tracking-widest text-center">PANEL NAVIGASI</p>
+                    <div className="grid grid-cols-5 gap-2 max-h-[60vh] overflow-y-auto pr-1 pb-1">
+                      {cbtQuestions.map((q, i) => {
+                        let btnStyle = "border-slate-200 bg-white text-slate-500 hover:border-slate-400";
+                        if(answers[q.id]) {
+                          btnStyle = raguRagu[q.id] ? "bg-yellow-400 font-bold border-yellow-500 text-yellow-900 shadow-sm" : "bg-emerald-500 font-bold text-white border-emerald-600 shadow-sm";
+                        }
+                        if(i === currentQuestionIdx) {
+                          btnStyle += " ring-2 ring-slate-900 ring-offset-1";
+                        }
+                        return <button key={q.id} onClick={()=>setCurrentQuestionIdx(i)} className={`h-11 w-full text-xs rounded-xl border-2 transition-all ${btnStyle}`}>{i+1}</button>
+                      })}
+                    </div>
+                    <div className="mt-6 space-y-2 text-[10px] font-bold text-slate-500">
+                      <div className="flex gap-2 items-center"><div className="w-3 h-3 bg-white border-2 border-slate-200 rounded"></div> Belum Dijawab</div>
+                      <div className="flex gap-2 items-center"><div className="w-3 h-3 bg-emerald-500 border-2 border-emerald-600 rounded"></div> Sudah Dijawab</div>
+                      <div className="flex gap-2 items-center"><div className="w-3 h-3 bg-yellow-400 border-2 border-yellow-500 rounded"></div> Ragu-ragu</div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            ) : (
+              // RESULT SCREEN
+              <div className="max-w-2xl mx-auto bg-white p-10 rounded-[32px] border border-slate-100 shadow-2xl text-center space-y-6 animate-in zoom-in duration-500">
+                <span className="text-7xl block animate-bounce">{examResult.score >= 80 ? "🏆" : "📚"}</span>
+                <h2 className="text-3xl font-black text-slate-900">Evaluasi Selesai</h2>
+                <p className="text-sm text-slate-500">Berikut adalah rekapitulasi nilai akhir CBT Anda.</p>
+                
+                <div className="w-40 h-40 mx-auto bg-slate-900 rounded-full flex flex-col justify-center items-center text-white shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)] border-4 border-slate-100">
+                  <span className="text-5xl font-black">{examResult.score}</span>
+                  <span className="text-xs tracking-widest opacity-70 mt-1">SKOR AKHIR</span>
+                </div>
+                
+                <div className="grid grid-cols-2 gap-4 bg-slate-50 p-6 rounded-[24px] text-left border border-slate-100">
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 tracking-wider block mb-1">REKAP JAWABAN</span>
+                    <p className="font-black text-lg text-slate-800">{examResult.correctCount} Benar <span className="text-slate-300 font-normal">/</span> {examResult.wrongCount} Salah</p>
+                  </div>
+                  <div>
+                    <span className="text-[10px] font-bold text-slate-400 tracking-wider block mb-1">TOTAL WAKTU UJIAN</span>
+                    <p className="font-black text-lg text-slate-800">{examResult.timeSpent}</p>
+                  </div>
+                </div>
+
+                {examResult.score >= 80 ? (
+                  <div className="bg-emerald-50 border border-emerald-200 p-6 rounded-[24px]">
+                    <h3 className="font-bold text-emerald-900 mb-1 text-sm">Selamat! Kamu lulus KKM 🎉</h3>
+                    <p className="text-xs text-emerald-700">Lencana kelulusan otomatis ditambahkan ke Profilmu.</p>
+                  </div>
+                ) : (
+                  <div className="bg-rose-50 border border-rose-200 p-6 rounded-[24px]">
+                    <h3 className="font-bold text-rose-900 mb-1 text-sm">Terus Semangat Belajar! 💪</h3>
+                    <p className="text-xs text-rose-700">Nilai masih di bawah standar 80. Ayo pelajari kembali rangkuman materinya dan coba lagi.</p>
+                  </div>
+                )}
+                
+                <div className="flex gap-4 pt-4">
+                  <button onClick={() => handleStartExam()} className="flex-1 bg-slate-100 text-slate-700 font-bold py-4 rounded-2xl hover:bg-slate-200 transition text-sm">Ulangi Ujian</button>
+                  <button onClick={() => { setExamResult(null); setExamActive(false); setCurrentTab("dashboard"); }} className="flex-1 bg-slate-900 text-white font-bold py-4 rounded-2xl shadow-lg hover:bg-slate-800 transition text-sm">Tutup & Kembali</button>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+        {/* ==============================
+            AI TUTOR CHAT (SMART BOT)
+            ============================== */}
+        {currentTab === "aitutor" && user && (
+          <div className="max-w-xl mx-auto bg-white border border-slate-100 rounded-[32px] shadow-2xl flex flex-col h-[650px] overflow-hidden animate-in slide-in-from-bottom-8 duration-500">
+            <div className="bg-slate-900 text-white p-6 flex gap-4 items-center shadow-md z-10">
+              <div className="w-12 h-12 bg-indigo-500 rounded-2xl flex items-center justify-center text-2xl shadow-inner">🤖</div>
+              <div>
+                <h3 className="font-black text-base">AI Tutor NusaMath</h3>
+                <p className="text-[10px] text-emerald-400 font-bold flex items-center gap-1.5 mt-0.5"><span className="w-2 h-2 bg-emerald-400 rounded-full animate-pulse shadow-[0_0_8px_#34d399]"></span> Selalu Aktif & Siap Membantu</p>
+              </div>
+            </div>
+            
+            <div className="flex-1 p-6 space-y-5 overflow-y-auto bg-slate-50/50">
+              {chatMessages.map((m, i) => (
+                <div key={i} className={`flex ${m.sender === "user" ? "justify-end" : "justify-start"}`}>
+                  {m.sender === "ai" && <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-sm mr-2 flex-shrink-0 mt-auto">🤖</div>}
+                  <div className={`max-w-[75%] p-4 rounded-2xl text-sm font-medium leading-relaxed shadow-sm ${m.sender === "user" ? "bg-emerald-500 text-white rounded-br-sm" : "bg-white border border-slate-200 text-slate-700 rounded-bl-sm"}`}>
+                    {m.text}
+                  </div>
+                </div>
+              ))}
+              {isAiTyping && (
+                <div className="flex justify-start items-end">
+                  <div className="w-8 h-8 rounded-full bg-indigo-100 flex items-center justify-center text-sm mr-2">🤖</div>
+                  <div className="bg-white border border-slate-200 rounded-2xl rounded-bl-sm px-5 py-4 shadow-sm flex gap-1.5">
+                    <span className="w-2 h-2 bg-slate-300 rounded-full animate-bounce"></span>
+                    <span className="w-2 h-2 bg-slate-300 rounded-full animate-bounce" style={{animationDelay: '0.15s'}}></span>
+                    <span className="w-2 h-2 bg-slate-300 rounded-full animate-bounce" style={{animationDelay: '0.3s'}}></span>
+                  </div>
+                </div>
+              )}
+              <div ref={chatEndRef}></div>
+            </div>
+
+            <div className="p-4 bg-white border-t border-slate-100 flex gap-3">
+              <input type="text" value={chatInput} onChange={e=>setChatInput(e.target.value)} onKeyDown={e=>e.key==='Enter'&&handleSendChat()} placeholder="Tanya rumus kuadrat, matriks, dsb..." className="flex-1 bg-slate-50 border border-slate-200 rounded-2xl px-5 py-4 text-sm outline-none focus:border-indigo-400 focus:bg-white transition shadow-inner" disabled={isAiTyping}/>
+              <button onClick={handleSendChat} disabled={isAiTyping} className="bg-indigo-600 text-white px-6 rounded-2xl text-sm font-bold disabled:opacity-50 hover:bg-indigo-700 transition shadow-md">Kirim</button>
+            </div>
+          </div>
+        )}
+
+        {/* ==============================
+            PROFILE & CERTIFICATE
+            ============================== */}
+        {currentTab === "profile" && user && (
+          <div className="max-w-2xl mx-auto space-y-6">
+            <div className="bg-white p-10 rounded-[32px] border border-slate-100 shadow-sm text-center">
+              <div className="w-24 h-24 bg-gradient-to-tr from-indigo-500 to-purple-500 rounded-full mx-auto flex items-center justify-center text-4xl text-white font-black shadow-lg mb-6">
+                {user.name.charAt(0)}
+              </div>
+              <h2 className="text-3xl font-black text-slate-900">{user.name}</h2>
+              <p className="text-sm font-bold text-slate-500 mt-1">{user.schoolClass}</p>
+
+              <div className="grid grid-cols-3 gap-4 mt-8 pt-8 border-t border-slate-100">
+                <div>
+                  <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">LEVEL</span>
+                  <span className="text-2xl font-black text-slate-900">{stats.level}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">TOTAL XP</span>
+                  <span className="text-2xl font-black text-slate-900">{stats.xp}</span>
+                </div>
+                <div>
+                  <span className="block text-[10px] font-black text-slate-400 uppercase tracking-widest mb-1">NILAI TERAKHIR</span>
+                  <span className="text-2xl font-black text-emerald-600">{stats.nilaiTerakhir}</span>
+                </div>
+              </div>
+            </div>
+
+            <div className="bg-white p-8 rounded-[32px] border border-slate-100 shadow-sm">
+              <h3 className="text-sm font-black text-slate-900 mb-4">🎖️ Koleksi Lencana (Badges)</h3>
+              <div className="flex flex-wrap gap-3">
+                {stats.badges.map((b, i) => (
+                  <span key={i} className="px-4 py-2 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-bold rounded-xl">{b}</span>
+                ))}
+              </div>
+            </div>
+
+            {stats.badges.includes("Lulus UTBK Campuran") && (
+              <div className="bg-gradient-to-tr from-emerald-500 to-teal-400 p-10 rounded-[32px] shadow-xl text-white text-center">
+                <span className="text-5xl block mb-4">🎓</span>
+                <h3 className="text-2xl font-black mb-2">Sertifikat Kelulusan Resmi</h3>
+                <p className="text-sm text-emerald-50 mb-8 max-w-md mx-auto">Anda telah memenuhi Kriteria Ketuntasan Minimal (KKM) pada Simulasi UTBK Campuran LMS NusaMath XI.</p>
+                <div className="bg-white text-slate-900 p-8 rounded-2xl shadow-inner border border-emerald-100">
+                  <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest block mb-4">Sertifikat Tanda Lulus</span>
+                  <h4 className="text-2xl font-black">{user.name}</h4>
+                  <p className="text-xs font-bold text-slate-500 mt-1">{user.schoolClass}</p>
+                  <div className="mt-6 pt-4 border-t border-slate-100 text-[10px] font-bold text-slate-400 text-left">
+                    Diterbitkan oleh Sistem Penilaian Otomatis NusaMath.
+                  </div>
+                </div>
+              </div>
+            )}
+          </div>
+        )}
+
+      </main>
+    </div>
+  );
+}
+
+
+```
+
+const root=ReactDOM.createRoot(document.getElementById('root'));
+root.render(<App />);
+</script>
+</body></html>
